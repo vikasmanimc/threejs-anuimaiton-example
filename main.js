@@ -14,80 +14,119 @@ const mouse = { x: 0, y: 0 };
 const targetMouse = { x: 0, y: 0 };
 
 // --- Lighting ---
-const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
+const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
 scene.add(ambientLight);
 
-const pointLight = new THREE.PointLight(0xffd700, 2, 50);
+const pointLight = new THREE.PointLight(0x4a90e2, 2, 50);
 pointLight.position.set(5, 5, 5);
 scene.add(pointLight);
 
-// --- Load Krishna Art ---
-const krishnaTexture = textureLoader.load('krishna.png', (texture) => {
-    // Once texture is loaded, hide loader
+// --- Galaxy Configuration ---
+const parameters = {
+    count: 100000,
+    size: 0.015,
+    radius: 12,
+    branches: 4,
+    spin: 1.5,
+    randomness: 0.3,
+    randomnessPower: 4,
+    insideColor: '#ff6030',
+    outsideColor: '#1b3984'
+};
+
+let geometry = null;
+let material = null;
+let points = null;
+
+const generateGalaxy = () => {
+    // Destroy old galaxy if it exists
+    if (points !== null) {
+        geometry.dispose();
+        material.dispose();
+        scene.remove(points);
+    }
+
+    geometry = new THREE.BufferGeometry();
+
+    const positions = new Float32Array(parameters.count * 3);
+    const colors = new Float32Array(parameters.count * 3);
+
+    const colorInside = new THREE.Color(parameters.insideColor);
+    const colorOutside = new THREE.Color(parameters.outsideColor);
+
+    for (let i = 0; i < parameters.count; i++) {
+        const i3 = i * 3;
+
+        // Position
+        const radius = Math.random() * parameters.radius;
+        const spinAngle = radius * parameters.spin;
+        const branchAngle = ((i % parameters.branches) / parameters.branches) * Math.PI * 2;
+
+        const randomX = Math.pow(Math.random(), parameters.randomnessPower) * (Math.random() < 0.5 ? 1 : -1) * parameters.randomness * radius;
+        const randomY = Math.pow(Math.random(), parameters.randomnessPower) * (Math.random() < 0.5 ? 1 : -1) * parameters.randomness * radius;
+        const randomZ = Math.pow(Math.random(), parameters.randomnessPower) * (Math.random() < 0.5 ? 1 : -1) * parameters.randomness * radius;
+
+        positions[i3] = Math.cos(branchAngle + spinAngle) * radius + randomX;
+        positions[i3 + 1] = randomY;
+        positions[i3 + 2] = Math.sin(branchAngle + spinAngle) * radius + randomZ;
+
+        // Color
+        const mixedColor = colorInside.clone();
+        mixedColor.lerp(colorOutside, radius / parameters.radius);
+
+        colors[i3] = mixedColor.r;
+        colors[i3 + 1] = mixedColor.g;
+        colors[i3 + 2] = mixedColor.b;
+    }
+
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+    material = new THREE.PointsMaterial({
+        size: parameters.size,
+        sizeAttenuation: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        vertexColors: true
+    });
+
+    points = new THREE.Points(geometry, material);
+    scene.add(points);
+
+    // Hide loader
     const loader = document.getElementById('loader');
     if (loader) {
         loader.style.opacity = '0';
         setTimeout(() => loader.style.display = 'none', 800);
     }
-});
+};
 
-// Create Plane for the artwork
-const geometry = new THREE.PlaneGeometry(16, 9);
-const material = new THREE.MeshBasicMaterial({ 
-    map: krishnaTexture,
-    transparent: true,
-    side: THREE.DoubleSide 
-});
-const krishnaMesh = new THREE.Mesh(geometry, material);
-krishnaMesh.position.z = -5;
-scene.add(krishnaMesh);
+generateGalaxy();
 
-// --- Floating Particles (Divine Sparks) ---
-const particlesCount = 1500;
-const positions = new Float32Array(particlesCount * 3);
-const colors = new Float32Array(particlesCount * 3);
+// --- Background Stars ---
+const backgroundStarsCount = 2000;
+const bgPositions = new Float32Array(backgroundStarsCount * 3);
 
-for (let i = 0; i < particlesCount * 3; i += 3) {
-    // Position
-    positions[i] = (Math.random() - 0.5) * 40;
-    positions[i + 1] = (Math.random() - 0.5) * 40;
-    positions[i + 2] = (Math.random() - 0.5) * 20 - 5;
-
-    // Color (Gold to White)
-    colors[i] = 1.0; // R
-    colors[i + 1] = 0.8 + Math.random() * 0.2; // G
-    colors[i + 2] = 0.5 + Math.random() * 0.5; // B
+for (let i = 0; i < backgroundStarsCount * 3; i++) {
+    bgPositions[i] = (Math.random() - 0.5) * 100;
 }
 
-const particlesGeometry = new THREE.BufferGeometry();
-particlesGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-particlesGeometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+const bgGeometry = new THREE.BufferGeometry();
+bgGeometry.setAttribute('position', new THREE.BufferAttribute(bgPositions, 3));
 
-const particlesMaterial = new THREE.PointsMaterial({
+const bgMaterial = new THREE.PointsMaterial({
     size: 0.05,
-    vertexColors: true,
+    sizeAttenuation: true,
     transparent: true,
-    opacity: 0.8,
-    blending: THREE.AdditiveBlending
+    opacity: 0.5
 });
 
-const particles = new THREE.Points(particlesGeometry, particlesMaterial);
-scene.add(particles);
+const backgroundStars = new THREE.Points(bgGeometry, bgMaterial);
+scene.add(backgroundStars);
 
-// --- Aura/Glow Effect ---
-const auraGeometry = new THREE.RingGeometry(8, 10, 64);
-const auraMaterial = new THREE.MeshBasicMaterial({
-    color: 0xffd700,
-    transparent: true,
-    opacity: 0.1,
-    side: THREE.DoubleSide,
-    blending: THREE.AdditiveBlending
-});
-const aura = new THREE.Mesh(auraGeometry, auraMaterial);
-aura.position.z = -5.1;
-scene.add(aura);
-
-camera.position.z = 5;
+camera.position.z = 15;
+camera.position.y = 8;
+camera.lookAt(0, 0, 0);
 
 // --- Interaction ---
 window.addEventListener('mousemove', (event) => {
@@ -112,25 +151,15 @@ function animate() {
     mouse.x += (targetMouse.x - mouse.x) * 0.05;
     mouse.y += (targetMouse.y - mouse.y) * 0.05;
 
-    // Parallax Effect
-    krishnaMesh.rotation.y = mouse.x * 0.1;
-    krishnaMesh.rotation.x = -mouse.y * 0.1;
-    
-    camera.position.x = mouse.x * 0.5;
-    camera.position.y = mouse.y * 0.5;
-    camera.lookAt(scene.position);
+    // Rotate Galaxy
+    if (points) {
+        points.rotation.y = elapsedTime * 0.1;
+    }
 
-    // Subtle Breathing Animation
-    const scale = 1 + Math.sin(elapsedTime * 0.5) * 0.02;
-    krishnaMesh.scale.set(scale, scale, 1);
-
-    // Animate Particles
-    particles.rotation.y = elapsedTime * 0.05;
-    particles.rotation.x = elapsedTime * 0.02;
-
-    // Animate Aura
-    aura.rotation.z = elapsedTime * 0.1;
-    aura.scale.set(1 + Math.sin(elapsedTime) * 0.05, 1 + Math.sin(elapsedTime) * 0.05, 1);
+    // Parallax Camera movement
+    camera.position.x += (mouse.x * 5 - camera.position.x) * 0.05;
+    camera.position.y += (-mouse.y * 5 + 8 - camera.position.y) * 0.05;
+    camera.lookAt(0, 0, 0);
 
     renderer.render(scene, camera);
 }
@@ -141,13 +170,16 @@ animate();
 document.getElementById('explore-btn').addEventListener('click', () => {
     // Zoom in effect
     const startZ = camera.position.z;
-    const targetZ = 3;
-    let progress = 0;
+    const targetZ = 5;
+    const startY = camera.position.y;
+    const targetY = 2;
     
+    let progress = 0;
     const zoom = () => {
         progress += 0.01;
         if (progress < 1) {
             camera.position.z = startZ + (targetZ - startZ) * progress;
+            camera.position.y = startY + (targetY - startY) * progress;
             requestAnimationFrame(zoom);
         }
     };
