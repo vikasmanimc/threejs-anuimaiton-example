@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Divine Krishna - 3D Experience</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div id="loader">
+        <div class="spinner"></div>
+        <p>Seeking Divine Grace...</p>
+    </div>
+
+    <div id="canvas-container"></div>
+
+    <div class="ui-overlay">
+        <header>
+            <h1>Lord Krishna</h1>
+            <p class="subtitle">An Ethereal 3D Journey</p>
+        </header>
+        
+        <main>
+            <div class="content-box">
+                <p>Experience the divine aura of Lord Krishna through this immersive 3D visualization. Move your mouse to explore the celestial space.</p>
+                <button id="explore-btn">Begin Meditation</button>
+            </div>
+        </main>
+
+        <footer>
+            <p>&copy; 2024 Divine Creations | Created with Three.js</p>
+        </footer>
+    </div>
+
+    <!-- Load Three.js from CDN -->
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+    <script type="module" src="main.js"></script>
+</body>
+</html>
